@@ -23,6 +23,11 @@
       --font: system-ui, -apple-system, Segoe UI, Roboto, Inter, Arial, sans-serif;
     }
     *{box-sizing:border-box}
+
+    /* Anti-copy (soft) */
+    body{ -webkit-user-select:none; user-select:none; }
+    input, textarea, select { -webkit-user-select:text; user-select:text; }
+
     body{margin:0;font-family:var(--font);background:var(--bg);color:var(--text)}
     header{position:sticky;top:0;background:rgba(245,247,250,.88);backdrop-filter: blur(10px);border-bottom:1px solid var(--line);z-index:10}
     .wrap{max-width:980px;margin:0 auto;padding:14px 14px;}
@@ -268,6 +273,13 @@
 
           <div class="insight" id="insightBox">—</div>
 
+          <div class="sep"></div>
+          <div class="insight" id="sipIdeasBox">—</div>
+
+          <div class="sep"></div>
+          <div class="hint" style="margin-bottom:8px"><b>SIP Options Comparison (Illustration)</b></div>
+          <canvas id="sipIdeasChart" height="180"></canvas>
+
           <div class="ctaBar">
             <button class="btn primary" id="talkBtn">Talk to a Geojit expert</button>
             <button class="btn ghost" id="downloadBtn">Download report</button>
@@ -294,6 +306,23 @@
 
 <script>
 /* ==============================
+   Anti-copy (soft protection)
+   (Not foolproof, but reduces casual copy)
+============================== */
+document.addEventListener('contextmenu', (e)=> e.preventDefault());
+document.addEventListener('copy', (e)=> e.preventDefault());
+document.addEventListener('cut', (e)=> e.preventDefault());
+document.addEventListener('dragstart', (e)=> e.preventDefault());
+
+document.addEventListener('keydown', (e)=>{
+  const k = (e.key || "").toLowerCase();
+  const ctrl = e.ctrlKey || e.metaKey;
+  if (ctrl && (k === 'c' || k === 'x' || k === 'u' || k === 's' || k === 'p')) {
+    e.preventDefault();
+  }
+});
+
+/* ==============================
    HELPERS
 ============================== */
 const fmtINR = (n) => {
@@ -314,6 +343,9 @@ function getReturnBands(risk){
   if (risk === "High ups & downs") return {cons:8, mod:10, opt:12};
   return {cons:7.5, mod:9.5, opt:11};
 }
+
+function roundTo500(x){ return Math.round(x / 500) * 500; }
+function clamp(x, a, b){ return Math.min(b, Math.max(a, x)); }
 
 /* ==============================
    SIMULATIONS
@@ -423,7 +455,7 @@ let stageIndex = 0; // 0..4
 /* ==============================
    CHARTS
 ============================== */
-let balanceChart, sipChart;
+let balanceChart, sipChart, sipIdeasChart;
 
 function initCharts(){
   balanceChart = new Chart(document.getElementById('balanceChart'), {
@@ -452,6 +484,26 @@ function initCharts(){
       scales:{ y:{ ticks:{ callback:(v)=> '₹' + (v/100000).toFixed(0) + 'L' } } }
     }
   });
+
+  sipIdeasChart = new Chart(document.getElementById('sipIdeasChart'), {
+    type:'bar',
+    data:{
+      labels:[],
+      datasets:[
+        { label:'Loan closes in (years)', data:[] },
+        { label:'Interest saved vs EMI-only (₹)', data:[] }
+      ]
+    },
+    options:{
+      responsive:true,
+      plugins:{ legend:{display:true, position:'bottom'} },
+      scales:{
+        y:{
+          ticks:{ callback:(v)=> v }
+        }
+      }
+    }
+  });
 }
 
 /* ==============================
@@ -469,7 +521,6 @@ function computeScenarios(){
 
   const P_eff = (state.outstanding && state.outstanding > 0) ? state.outstanding : state.principal;
 
-  // If outstanding provided + yearsPaid provided, adjust remaining tenure
   const remainingMonths = (state.outstanding && state.outstanding > 0 && monthsPaid > 0)
     ? Math.max(12, totalMonths - monthsPaid)
     : totalMonths;
@@ -497,6 +548,40 @@ function computeScenarios(){
   });
 
   return { EMI_eff, base, prepay, sipPlan, bands, tenureYearsEff, P_eff };
+}
+
+/* ==============================
+   SIP IDEAS
+============================== */
+function buildSipOptions(s){
+  if (state.sipMonthly && state.sipMonthly > 0){
+    const mid = roundTo500(state.sipMonthly);
+    const low = roundTo500(mid * 0.75);
+    const high = roundTo500(mid * 1.25);
+    return [Math.max(0, low), mid, Math.max(mid, high)];
+  }
+
+  const emi = s?.EMI_eff || 0;
+  let mid = roundTo500(emi * 0.10);
+  mid = clamp(mid, 1000, 20000);
+  const low = roundTo500(mid * 0.5);
+  const high = roundTo500(mid * 1.5);
+  return [Math.max(0, low), mid, Math.max(mid, high)];
+}
+
+function simulateWithSipAmount(s, sipAmt){
+  const extraMonthly = (state.prepayMode==="monthly") ? state.prepayMonthly : 0;
+  const annualLump  = (state.prepayMode==="annual") ? state.prepayAnnual : 0;
+
+  return simulateLoanWithSIPForeclosure({
+    P: s.P_eff,
+    annualRatePct: state.annualRate,
+    EMI: s.EMI_eff,
+    extraMonthly,
+    annualLump,
+    sipMonthly: sipAmt,
+    sipAnnualReturnPct: s.bands.mod
+  });
 }
 
 /* ==============================
@@ -772,12 +857,12 @@ function renderSIP(){
     c.onclick=()=>{ state.risk=c.dataset.val; renderStage(); updateAll(); };
   });
 
-  microHint.textContent = "Finally, we’ll generate your report with comparison, charts, and next steps.";
+  microHint.textContent = "Finally, we’ll generate your report with comparison, charts, SIP ideas, and next steps.";
 }
 
 function renderPlan(){
   qTitle.textContent = "Ready to generate your report.";
-  qBody.textContent  = "We’ll summarise your best options with charts, key takeaways, and actions.";
+  qBody.textContent  = "We’ll summarise your best options with charts, key takeaways, SIP ideas and actions.";
 
   qArea.innerHTML = `
     <div class="chips">
@@ -898,6 +983,13 @@ function updateCharts(s){
   sipChart.update();
 }
 
+function updateSipIdeasChart(labels, yearsToCloseArr, interestSavedArr){
+  sipIdeasChart.data.labels = labels;
+  sipIdeasChart.data.datasets[0].data = yearsToCloseArr;
+  sipIdeasChart.data.datasets[1].data = interestSavedArr;
+  sipIdeasChart.update();
+}
+
 function updateResults(s){
   const comparisonWrap = document.getElementById('comparisonWrap');
   const resultIntro = document.getElementById('resultIntro');
@@ -964,6 +1056,55 @@ function updateResults(s){
     • With SIP + prepayment, your interest saving becomes approximately <b>${fmtINR(interestSavedSip)}</b> (indicative).<br><br>
     <b>Practical guidance:</b> Start with what feels comfortable. A plan you follow for 12 months beats an aggressive plan you stop in 2 months.
   `;
+
+  // --- SIP IDEAS (illustration) ---
+  const sipIdeasBox = document.getElementById('sipIdeasBox');
+  const sipOptions = buildSipOptions(s); // [low, mid, high]
+
+  const rows = sipOptions.map((amt)=>{
+    const sim = simulateWithSipAmount(s, amt);
+    const yrs = sim.ok ? sim.years : null;
+    const yearsSavedVsBase = (sim.ok) ? Math.max(0, s.base.years - yrs) : 0;
+    const interestSavedVsBase = (sim.ok) ? Math.max(0, s.base.totalInterest - sim.totalInterest) : 0;
+    return { amt, sim, yrs, yearsSavedVsBase, interestSavedVsBase };
+  });
+
+  const labelNote = (state.sipMonthly && state.sipMonthly > 0)
+    ? "Based on your chosen SIP, here’s a practical range you can test."
+    : "You kept SIP as ₹0. Here’s a starter SIP range based on your EMI (illustration).";
+
+  sipIdeasBox.innerHTML = `
+    <b>SIP range ideas (illustration at ${bands.mod}% return):</b><br>
+    <span style="color:var(--muted)">${labelNote} These are not recommendations — just options to compare.</span>
+    <div class="sep"></div>
+
+    ${rows.map((r, i)=>{
+      if (!r.sim.ok){
+        return `• <b>${fmtINR(r.amt)}</b>/month — can’t simulate (EMI too low vs interest).`;
+      }
+      const tag = (i===1) ? (state.sipMonthly>0 ? " (your current)" : " (middle option)") : "";
+      return `
+        • <b>${fmtINR(r.amt)}</b>/month${tag} → closes in ~<b>${r.yrs.toFixed(1)} yrs</b>,
+        saves <b>${r.yearsSavedVsBase.toFixed(1)} yrs</b> vs EMI-only,
+        and ~<b>${fmtINR(r.interestSavedVsBase)}</b> interest vs EMI-only.
+      `;
+    }).join("<br>")}
+
+    <div class="sep"></div>
+    <b>Pro tip (practical):</b> If the “higher” SIP feels stressful, pick the middle one and commit for 6–12 months.
+    Consistency matters more than an aggressive plan you can’t sustain.
+  `;
+
+  // --- Bar chart for SIP options ---
+  const chartLabels = rows.map((r,i)=>{
+    const tag = (i===1) ? (state.sipMonthly>0 ? "Current" : "Middle") : (i===0 ? "Lower" : "Higher");
+    return `${tag}\n${fmtINR(r.amt)}/mo`;
+  });
+
+  const yearsToCloseArr = rows.map(r=> r.sim.ok ? Number(r.yrs.toFixed(2)) : null);
+  const interestSavedArr = rows.map(r=> r.sim.ok ? Math.round(r.interestSavedVsBase) : null);
+
+  updateSipIdeasChart(chartLabels, yearsToCloseArr, interestSavedArr);
 }
 
 function updateAll(){
@@ -975,7 +1116,7 @@ function updateAll(){
 }
 
 /* ==============================
-   CTAs (Report)
+   CTA / DOWNLOAD / SHARE
 ============================== */
 function buildShareText(s){
   const baseYears = s.base.years;
@@ -999,7 +1140,7 @@ function wireCTAs(){
 
   if (talkBtn){
     talkBtn.onclick=()=>{
-      alert("CTA placeholder: connect to Geojit callback form / WhatsApp / branch booking flow.");
+      alert("CTA placeholder: connect to Geojit callback form / WhatsApp / appointment flow.");
       // Example:
       // window.location.href = "https://www.geojit.com/contact-us/";
     };
@@ -1029,7 +1170,6 @@ function wireCTAs(){
    NAVIGATION
 ============================== */
 nextBtn.onclick=()=>{
-  // Validate Step 1
   if (stageIndex === 0){
     const p = Number(document.getElementById('principal')?.value || 0);
     const r = Number(document.getElementById('rate')?.value || 0);
@@ -1064,7 +1204,6 @@ nextBtn.onclick=()=>{
     }
   }
 
-  // Step 5: View report
   if (stageIndex === 4){
     updateAll();
     document.getElementById('resultsCard').scrollIntoView({behavior:"smooth", block:"start"});
