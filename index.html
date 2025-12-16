@@ -1,0 +1,1110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Geojit • Loan Closure Planner (Indicative)</title>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <style>
+    :root{
+      --bg:#F5F7FA;
+      --card:#FFFFFF;
+      --text:#0F172A;
+      --muted:#475569;
+      --line:#E2E8F0;
+      --green:#07877B;
+      --orange:#FBB041;
+      --danger:#B91C1C;
+      --shadow: 0 10px 24px rgba(2,6,23,.08);
+      --radius2:22px;
+      --font: system-ui, -apple-system, Segoe UI, Roboto, Inter, Arial, sans-serif;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:var(--font);background:var(--bg);color:var(--text)}
+    header{position:sticky;top:0;background:rgba(245,247,250,.88);backdrop-filter: blur(10px);border-bottom:1px solid var(--line);z-index:10}
+    .wrap{max-width:980px;margin:0 auto;padding:14px 14px;}
+    .brand{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .brandLeft{display:flex;align-items:center;gap:12px}
+    .logo{width:36px;height:36px;border-radius:12px;background:linear-gradient(135deg,var(--green),#0ea5a3);box-shadow:0 6px 14px rgba(7,135,123,.25)}
+    .title{line-height:1.1}
+    .title h1{font-size:16px;margin:0;font-weight:800;letter-spacing:.2px}
+    .title p{font-size:12px;margin:4px 0 0;color:var(--muted)}
+    .translateWrap{display:flex;align-items:center;gap:10px}
+    #google_translate_element{font-size:12px}
+    main .wrap{padding-top:14px;padding-bottom:30px}
+    .grid{display:grid;grid-template-columns: 1fr;gap:14px}
+    @media(min-width: 900px){.grid{grid-template-columns: 1.05fr .95fr;align-items:start}}
+
+    .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius2);box-shadow:var(--shadow);overflow:hidden}
+    .card .hd{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+    .card .hd h2{margin:0;font-size:14px;font-weight:800}
+    .card .hd .sub{margin:4px 0 0;font-size:12px;color:var(--muted)}
+    .card .bd{padding:16px}
+
+    .badge{font-size:11px;border:1px solid var(--line);padding:6px 10px;border-radius:999px;color:var(--muted);background:#fff;white-space:nowrap}
+
+    .msg{display:flex;gap:12px;align-items:flex-start;padding:14px;border:1px solid var(--line);border-radius:16px;background:#fff}
+    .avatar{width:36px;height:36px;border-radius:14px;background:rgba(7,135,123,.10);border:1px solid rgba(7,135,123,.25);display:grid;place-items:center;font-weight:900;color:var(--green);flex:0 0 auto}
+    .msg .txt h3{margin:0;font-size:14px}
+    .msg .txt p{margin:6px 0 0;color:var(--muted);font-size:13px;line-height:1.35}
+
+    .chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+    .chip{border:1px solid var(--line);background:#fff;padding:10px 12px;border-radius:999px;font-size:13px;cursor:pointer;transition:.15s transform,.15s border-color,.15s background;user-select:none}
+    .chip:hover{transform:translateY(-1px);border-color:#cbd5e1}
+    .chip.active{border-color:rgba(7,135,123,.55);background:rgba(7,135,123,.06);color:var(--green);font-weight:700}
+
+    label{display:block;margin-top:12px;font-size:12px;color:var(--muted)}
+    input[type="number"]{width:100%;padding:12px 12px;border-radius:14px;border:1px solid var(--line);outline:none;font-size:14px;margin-top:6px;background:#fff}
+    input[type="range"]{width:100%; margin-top:8px}
+    .hint{font-size:12px;color:var(--muted);margin-top:6px}
+
+    .row{display:flex;gap:10px;flex-wrap:wrap}
+    .row > *{flex:1 1 140px}
+
+    .actions{display:flex;gap:10px;align-items:center;margin-top:14px}
+    .btn{border:none;border-radius:14px;padding:12px 14px;font-weight:800;font-size:13px;cursor:pointer}
+    .btn.primary{background:var(--green);color:#fff}
+    .btn.ghost{background:#fff;border:1px solid var(--line);color:var(--text)}
+    .btn.warn{background:rgba(251,176,65,.15);border:1px solid rgba(251,176,65,.5);color:#7a4a00}
+
+    .progress{display:flex;gap:8px;align-items:center;margin-top:12px}
+    .dot{width:10px;height:10px;border-radius:999px;border:1px solid var(--line);background:#fff}
+    .dot.on{background:var(--green);border-color:rgba(7,135,123,.5)}
+    .dot.done{background:rgba(7,135,123,.25);border-color:rgba(7,135,123,.4)}
+
+    .kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .kpi{border:1px solid var(--line);border-radius:16px;padding:12px;background:#fff}
+    .kpi .t{font-size:11px;color:var(--muted)}
+    .kpi .v{margin-top:6px;font-size:15px;font-weight:900}
+    .kpi .s{margin-top:4px;font-size:11px;color:var(--muted)}
+
+    .sep{height:1px;background:var(--line);margin:14px 0}
+
+    .table{width:100%;border-collapse:separate;border-spacing:0;overflow:hidden;border:1px solid var(--line);border-radius:16px;background:#fff;font-size:13px}
+    .table th,.table td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left}
+    .table th{font-size:11px;color:var(--muted);background:#F8FAFC}
+    .table tr:last-child td{border-bottom:none}
+
+    .insight{border:1px solid rgba(7,135,123,.25);background:rgba(7,135,123,.05);border-radius:16px;padding:12px;font-size:13px;color:#064e49;line-height:1.35}
+    .disclaimer{font-size:11px;color:var(--muted);line-height:1.35}
+    .ctaBar{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+    canvas{max-width:100%}
+
+    @media print{
+      header, #conversationCard .actions, #conversationCard .progress, #conversationCard .chips, .btn {display:none!important;}
+      body{background:#fff}
+      .card{box-shadow:none}
+    }
+  </style>
+</head>
+
+<body>
+<header>
+  <div class="wrap">
+    <div class="brand">
+      <div class="brandLeft">
+        <div class="logo" aria-hidden="true"></div>
+        <div class="title">
+          <h1>Loan Closure Planner</h1>
+          <p>Indicative guidance to plan early closure using disciplined SIP + smart prepayments.</p>
+        </div>
+      </div>
+
+      <div class="translateWrap" aria-label="language">
+        <div class="badge">Language</div>
+        <div id="google_translate_element"></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <div class="grid">
+
+      <!-- LEFT -->
+      <section class="card" id="conversationCard">
+        <div class="hd">
+          <div>
+            <h2>Friendly Geojit Guidance</h2>
+            <div class="sub">Approximate answers are okay. If you enter current outstanding, your plan becomes more precise.</div>
+          </div>
+          <div class="badge" id="stageBadge">Stage 1 of 5</div>
+        </div>
+
+        <div class="bd">
+          <div class="msg">
+            <div class="avatar">G</div>
+            <div class="txt">
+              <h3 id="qTitle">Hi. Let’s understand your loan first.</h3>
+              <p id="qBody">This takes ~2–3 minutes. You don’t need exact statements — estimates are okay.</p>
+
+              <div class="progress" aria-label="progress">
+                <div class="dot on" id="dot1"></div>
+                <div class="dot" id="dot2"></div>
+                <div class="dot" id="dot3"></div>
+                <div class="dot" id="dot4"></div>
+                <div class="dot" id="dot5"></div>
+              </div>
+
+              <div id="qArea"></div>
+
+              <div class="actions">
+                <button class="btn ghost" id="backBtn" disabled>Back</button>
+                <button class="btn primary" id="nextBtn">Next</button>
+              </div>
+
+              <div class="hint" id="microHint"></div>
+            </div>
+          </div>
+
+          <div class="sep"></div>
+
+          <div class="hint">
+            Tip: If you know your <b>current outstanding (approx)</b>, enter it in Step 1. If not, continue — we will estimate using loan basics.
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT -->
+      <aside class="card">
+        <div class="hd">
+          <div>
+            <h2>Live Impact View</h2>
+            <div class="sub">Updates as you answer, so you instantly see the effect.</div>
+          </div>
+          <div class="badge" id="accuracyBadge">Accuracy: Indicative</div>
+        </div>
+
+        <div class="bd">
+          <div class="kpis">
+            <div class="kpi">
+              <div class="t">Baseline closure (EMI only)</div>
+              <div class="v" id="kpiCloseYear">—</div>
+              <div class="s" id="kpiTenureLeft">—</div>
+            </div>
+            <div class="kpi">
+              <div class="t">Total interest (baseline)</div>
+              <div class="v" id="kpiInterest">—</div>
+              <div class="s" id="kpiDaily">—</div>
+            </div>
+          </div>
+
+          <div class="sep"></div>
+
+          <div class="kpi">
+            <div class="t">Best plan (so far)</div>
+            <div class="v" id="kpiBest">—</div>
+            <div class="s" id="kpiBestSub">Answer a few questions to see your best scenario.</div>
+          </div>
+
+          <div class="sep"></div>
+
+          <div class="hint" style="margin-bottom:8px"><b>Loan Balance (Yearly)</b></div>
+          <canvas id="balanceChart" height="180"></canvas>
+
+          <div class="sep"></div>
+
+          <div class="hint" style="margin-bottom:8px"><b>SIP vs Loan (Yearly)</b></div>
+          <canvas id="sipChart" height="180"></canvas>
+        </div>
+      </aside>
+
+    </div>
+
+    <!-- RESULTS -->
+    <section class="card" style="margin-top:14px" id="resultsCard">
+      <div class="hd">
+        <div>
+          <h2>Your Plan Summary</h2>
+          <div class="sub">Compare strategies. Then choose what feels practical — not stressful.</div>
+        </div>
+        <div class="badge" id="resultBadge">Ready when you are</div>
+      </div>
+
+      <div class="bd" id="reportArea">
+        <div class="hint" id="resultIntro">
+          Complete the steps above to see a complete comparison and your report options.
+        </div>
+
+        <div class="sep"></div>
+
+        <div id="comparisonWrap" style="display:none">
+          <table class="table" aria-label="scenario comparison">
+            <thead>
+              <tr>
+                <th>Strategy</th>
+                <th>Loan closes in</th>
+                <th>Interest paid</th>
+                <th>Years saved</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><b>EMI only</b></td>
+                <td id="tBaseClose">—</td>
+                <td id="tBaseInt">—</td>
+                <td id="tBaseSave">—</td>
+              </tr>
+              <tr>
+                <td><b>EMI + Prepayment</b></td>
+                <td id="tPreClose">—</td>
+                <td id="tPreInt">—</td>
+                <td id="tPreSave">—</td>
+              </tr>
+              <tr>
+                <td><b>EMI + SIP + Prepayment</b></td>
+                <td id="tSipClose">—</td>
+                <td id="tSipInt">—</td>
+                <td id="tSipSave">—</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="sep"></div>
+
+          <div class="insight" id="insightBox">—</div>
+
+          <div class="ctaBar">
+            <button class="btn primary" id="talkBtn">Talk to a Geojit expert</button>
+            <button class="btn ghost" id="downloadBtn">Download report</button>
+            <button class="btn warn" id="shareBtn">Share report</button>
+          </div>
+
+          <div class="hint" id="ctaHint">
+            If you want help choosing a SIP approach that matches your comfort and time horizon, you can speak to a Geojit expert.
+          </div>
+
+          <div class="sep"></div>
+
+          <div class="disclaimer">
+            <b>Disclaimer:</b> This is an indicative planning tool based on approximate inputs and assumed market returns.
+            Actual loan closure depends on lender terms (rate changes, reset clauses, prepayment rules, compounding basis),
+            and investment outcomes depend on market conditions. This tool provides <b>guidance</b>, not investment advice.
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<script>
+/* ==============================
+   HELPERS
+============================== */
+const fmtINR = (n) => {
+  if (!isFinite(n)) return "—";
+  try { return n.toLocaleString('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0}); }
+  catch(e){ return "₹" + Math.round(n); }
+};
+
+function calcEMI(P, annualRatePct, tenureYears){
+  const r = (annualRatePct/100)/12;
+  const n = Math.round(tenureYears*12);
+  if (r === 0) return P/n;
+  return P * r * Math.pow(1+r,n) / (Math.pow(1+r,n)-1);
+}
+
+function getReturnBands(risk){
+  if (risk === "I prefer stability") return {cons:7, mod:8.5, opt:10};
+  if (risk === "High ups & downs") return {cons:8, mod:10, opt:12};
+  return {cons:7.5, mod:9.5, opt:11};
+}
+
+/* ==============================
+   SIMULATIONS
+============================== */
+function simulateLoan({P, annualRatePct, EMI, extraMonthly=0, annualLump=0}) {
+  const r = (annualRatePct/100)/12;
+  const maxMonths = 12*60;
+  let bal = P, month = 0;
+  let totalInterest = 0;
+
+  const yearly = [{year:0, balance: bal}];
+
+  while (bal > 0.01 && month < maxMonths) {
+    month++;
+    const interest = bal * r;
+    const principalPaid = EMI - interest;
+
+    if (principalPaid <= 0) {
+      return { ok:false, reason:"EMI is too low to cover monthly interest.", months: month, years: month/12, totalInterest, yearly };
+    }
+
+    bal -= principalPaid;
+    totalInterest += interest;
+
+    if (extraMonthly > 0 && bal > 0) bal -= Math.min(extraMonthly, bal);
+    if (annualLump > 0 && (month % 12 === 0) && bal > 0) bal -= Math.min(annualLump, bal);
+
+    if (month % 12 === 0) yearly.push({year: month/12, balance: Math.max(0, bal)});
+  }
+
+  return { ok:true, months: month, years: month/12, totalInterest, yearly };
+}
+
+function simulateLoanWithSIPForeclosure({
+  P, annualRatePct, EMI,
+  extraMonthly=0, annualLump=0,
+  sipMonthly=0, sipAnnualReturnPct=0
+}) {
+  const rLoan = (annualRatePct/100)/12;
+  const rSip  = (sipAnnualReturnPct/100)/12;
+  const maxMonths = 12*60;
+
+  let bal = P, month = 0;
+  let totalInterest = 0;
+  let corpus = 0;
+
+  const yearlyLoan = [{year:0, balance: bal}];
+  const yearlySip  = [{year:0, corpus: corpus}];
+
+  while (bal > 0.01 && month < maxMonths) {
+    month++;
+
+    const interest = bal * rLoan;
+    const principalPaid = EMI - interest;
+
+    if (principalPaid <= 0) {
+      return { ok:false, reason:"EMI is too low to cover monthly interest.", months: month, years: month/12, totalInterest, yearlyLoan, yearlySip, corpusEnd: corpus };
+    }
+
+    bal -= principalPaid;
+    totalInterest += interest;
+
+    if (extraMonthly > 0 && bal > 0) bal -= Math.min(extraMonthly, bal);
+    if (annualLump > 0 && (month % 12 === 0) && bal > 0) bal -= Math.min(annualLump, bal);
+
+    corpus = corpus * (1 + rSip) + (sipMonthly > 0 ? sipMonthly : 0);
+
+    if (sipMonthly > 0 && corpus >= bal && bal > 0.01) {
+      corpus = corpus - bal;
+      bal = 0;
+    }
+
+    if (month % 12 === 0) {
+      yearlyLoan.push({year: month/12, balance: Math.max(0, bal)});
+      yearlySip.push({year: month/12, corpus: Math.max(0, corpus)});
+    }
+  }
+
+  return { ok:true, months: month, years: month/12, totalInterest, yearlyLoan, yearlySip, corpusEnd: corpus };
+}
+
+/* ==============================
+   STATE
+============================== */
+const state = {
+  loanType: "Home Loan",
+  principal: null,
+  annualRate: null,
+  tenureYears: 20,
+
+  outstanding: null,
+  yearsPaid: 0,
+
+  emi: null,
+  emiAuto: true,
+
+  prepayMode: "monthly",
+  prepayMonthly: 0,
+  prepayAnnual: 0,
+
+  sipMonthly: 0,
+  risk: "Moderate"
+};
+
+let stageIndex = 0; // 0..4
+
+/* ==============================
+   CHARTS
+============================== */
+let balanceChart, sipChart;
+
+function initCharts(){
+  balanceChart = new Chart(document.getElementById('balanceChart'), {
+    type:'line',
+    data:{ labels:[], datasets:[
+      { label:'EMI only', data:[], tension:.25 },
+      { label:'EMI + prepayment', data:[], tension:.25 },
+      { label:'EMI + SIP + prepayment', data:[], tension:.25 },
+    ]},
+    options:{
+      responsive:true,
+      plugins:{ legend:{display:true, position:'bottom'} },
+      scales:{ y:{ ticks:{ callback:(v)=> '₹' + (v/100000).toFixed(0) + 'L' } } }
+    }
+  });
+
+  sipChart = new Chart(document.getElementById('sipChart'), {
+    type:'line',
+    data:{ labels:[], datasets:[
+      { label:'Remaining loan (best plan)', data:[], tension:.25 },
+      { label:'SIP corpus (moderate)', data:[], tension:.25 },
+    ]},
+    options:{
+      responsive:true,
+      plugins:{ legend:{display:true, position:'bottom'} },
+      scales:{ y:{ ticks:{ callback:(v)=> '₹' + (v/100000).toFixed(0) + 'L' } } }
+    }
+  });
+}
+
+/* ==============================
+   COMPUTE SCENARIOS
+============================== */
+function inputsReady(){
+  return state.principal > 0 && state.annualRate >= 0 && state.tenureYears > 0;
+}
+
+function computeScenarios(){
+  if (!inputsReady()) return null;
+
+  const totalMonths = Math.round(state.tenureYears * 12);
+  const monthsPaid  = Math.round((state.yearsPaid || 0) * 12);
+
+  const P_eff = (state.outstanding && state.outstanding > 0) ? state.outstanding : state.principal;
+
+  // If outstanding provided + yearsPaid provided, adjust remaining tenure
+  const remainingMonths = (state.outstanding && state.outstanding > 0 && monthsPaid > 0)
+    ? Math.max(12, totalMonths - monthsPaid)
+    : totalMonths;
+
+  const tenureYearsEff = remainingMonths / 12;
+
+  const EMI_eff = (state.emiAuto || !state.emi)
+    ? calcEMI(P_eff, state.annualRate, tenureYearsEff)
+    : state.emi;
+
+  const extraMonthly = (state.prepayMode==="monthly") ? state.prepayMonthly : 0;
+  const annualLump  = (state.prepayMode==="annual") ? state.prepayAnnual : 0;
+
+  const base = simulateLoan({P: P_eff, annualRatePct: state.annualRate, EMI: EMI_eff});
+  const prepay = simulateLoan({P: P_eff, annualRatePct: state.annualRate, EMI: EMI_eff, extraMonthly, annualLump});
+
+  const bands = getReturnBands(state.risk);
+  const sipPlan = simulateLoanWithSIPForeclosure({
+    P: P_eff,
+    annualRatePct: state.annualRate,
+    EMI: EMI_eff,
+    extraMonthly, annualLump,
+    sipMonthly: state.sipMonthly,
+    sipAnnualReturnPct: bands.mod
+  });
+
+  return { EMI_eff, base, prepay, sipPlan, bands, tenureYearsEff, P_eff };
+}
+
+/* ==============================
+   UI ELEMENTS
+============================== */
+const qTitle = document.getElementById('qTitle');
+const qBody  = document.getElementById('qBody');
+const qArea  = document.getElementById('qArea');
+
+const nextBtn= document.getElementById('nextBtn');
+const backBtn= document.getElementById('backBtn');
+
+const stageBadge = document.getElementById('stageBadge');
+const resultBadge = document.getElementById('resultBadge');
+const accuracyBadge = document.getElementById('accuracyBadge');
+const microHint = document.getElementById('microHint');
+
+function setDots(){
+  const dots = [dot1,dot2,dot3,dot4,dot5];
+  dots.forEach((d,i)=>{
+    d.classList.remove('on','done');
+    if (i < stageIndex) d.classList.add('done');
+    else if (i === stageIndex) d.classList.add('on');
+  });
+}
+
+function setPrimaryButtonLabel(){
+  nextBtn.textContent = (stageIndex === 4) ? "View report" : "Next";
+}
+
+function renderStage(){
+  setDots();
+  setPrimaryButtonLabel();
+  stageBadge.textContent = `Stage ${stageIndex+1} of 5`;
+  backBtn.disabled = stageIndex === 0;
+  microHint.textContent = "";
+  microHint.style.color = "";
+
+  if (stageIndex === 0) renderLoanBasics();
+  if (stageIndex === 1) renderRealityCheck();
+  if (stageIndex === 2) renderPrepayment();
+  if (stageIndex === 3) renderSIP();
+  if (stageIndex === 4) renderPlan();
+}
+
+/* ==============================
+   STAGES
+============================== */
+function renderLoanBasics(){
+  qTitle.textContent = "Let’s understand your loan first.";
+  qBody.textContent  = "If you know current outstanding, enter it below — it improves accuracy (optional).";
+
+  qArea.innerHTML = `
+    <label>What kind of loan is this?</label>
+    <div class="chips" id="loanTypeChips">
+      ${["Home Loan","Education Loan","Loan Against Property"].map(x=>`
+        <div class="chip ${state.loanType===x?'active':''}" data-val="${x}">${x}</div>
+      `).join('')}
+    </div>
+
+    <div class="row">
+      <div>
+        <label>Original loan amount (₹)</label>
+        <input type="number" id="principal" placeholder="Example: 3500000" value="${state.principal ?? ""}" min="0" />
+        <div class="hint">Estimate is okay.</div>
+      </div>
+      <div>
+        <label>Interest rate (% p.a.)</label>
+        <input type="number" id="rate" placeholder="Example: 8.75" value="${state.annualRate ?? ""}" min="0" step="0.01" />
+        <div class="hint">Many home loans are between 8%–10%.</div>
+      </div>
+    </div>
+
+    <label>Loan tenure (years)</label>
+    <input type="range" id="tenure" min="5" max="35" step="1" value="${state.tenureYears ?? 20}" />
+    <div class="hint"><b id="tenureLabel">${state.tenureYears ?? 20}</b> years</div>
+
+    <div class="sep"></div>
+
+    <div class="row">
+      <div>
+        <label>Current outstanding (₹) <span class="hint">(optional)</span></label>
+        <input type="number" id="outstanding" placeholder="Example: 2850000" value="${state.outstanding ?? ""}" min="0" />
+        <div class="hint">If entered, we plan from your current balance (more precise).</div>
+      </div>
+      <div>
+        <label>Years already paid <span class="hint">(optional)</span></label>
+        <input type="range" id="yearsPaid" min="0" max="${state.tenureYears ?? 20}" step="1" value="${state.yearsPaid ?? 0}" />
+        <div class="hint"><b id="yearsPaidLabel">${state.yearsPaid ?? 0}</b> years</div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label>Monthly EMI (₹) <span class="hint">(optional)</span></label>
+        <input type="number" id="emi" placeholder="Leave blank to auto-calculate" value="${state.emiAuto ? "" : (state.emi ?? "")}" min="0" />
+        <div class="hint">If you don’t know EMI, we’ll compute an indicative EMI.</div>
+      </div>
+      <div>
+        <label>EMI mode</label>
+        <div class="chips" id="emiModeChips">
+          <div class="chip ${state.emiAuto?'active':''}" data-val="auto">Auto-calculate</div>
+          <div class="chip ${!state.emiAuto?'active':''}" data-val="manual">I’ll enter EMI</div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  document.querySelectorAll('#loanTypeChips .chip').forEach(c=>c.onclick=()=>{
+    state.loanType=c.dataset.val; renderStage(); updateAll();
+  });
+
+  const t = document.getElementById('tenure');
+  const tLabel = document.getElementById('tenureLabel');
+  t.oninput=()=> tLabel.textContent=t.value;
+  t.onchange=()=> { state.tenureYears = Number(t.value); updateAll(); renderStage(); };
+
+  const yp = document.getElementById('yearsPaid');
+  const ypLabel = document.getElementById('yearsPaidLabel');
+  yp.oninput=()=> ypLabel.textContent=yp.value;
+  yp.onchange=()=> { state.yearsPaid = Number(yp.value); updateAll(); };
+
+  document.getElementById('principal').onchange=(e)=>{ state.principal = Number(e.target.value||0); updateAll(); };
+  document.getElementById('rate').onchange=(e)=>{ state.annualRate = Number(e.target.value||0); updateAll(); };
+  document.getElementById('outstanding').onchange=(e)=>{ const v=Number(e.target.value||0); state.outstanding = v>0?v:null; updateAll(); };
+
+  document.querySelectorAll('#emiModeChips .chip').forEach(c=>{
+    c.onclick=()=>{
+      state.emiAuto = (c.dataset.val === "auto");
+      if (state.emiAuto) state.emi = null;
+      renderStage(); updateAll();
+    };
+  });
+
+  document.getElementById('emi').onchange=(e)=>{
+    const v = Number(e.target.value||0);
+    state.emi = v > 0 ? v : null;
+    updateAll();
+  };
+
+  microHint.textContent = "You can proceed even if EMI/outstanding are unknown — we’ll estimate. Outstanding makes it more accurate.";
+}
+
+function renderRealityCheck(){
+  qTitle.textContent = "Here’s your loan reality check.";
+  qBody.textContent  = "No judgement — just clarity on what ‘doing nothing’ looks like from today.";
+
+  qArea.innerHTML = `
+    <div class="hint">This step shows your baseline interest & time if you continue with EMI only.</div>
+    <div class="chips">
+      <div class="chip" id="showBaselineBtn">Show my baseline</div>
+      <div class="chip" id="editBasics">Edit basics</div>
+    </div>
+    <div id="baselineInline" style="display:none;margin-top:12px"></div>
+  `;
+
+  document.getElementById('editBasics').onclick=()=>{ stageIndex=0; renderStage(); };
+
+  document.getElementById('showBaselineBtn').onclick=()=>{
+    const s = computeScenarios();
+    const el = document.getElementById('baselineInline');
+    el.style.display="block";
+    if (!s || !s.base.ok){
+      el.innerHTML = `<div class="hint" style="color:var(--danger)">Please complete loan basics first.</div>`;
+      return;
+    }
+    el.innerHTML = `
+      <div class="kpi">
+        <div class="t">Baseline (EMI only, from now)</div>
+        <div class="v">Interest (approx): ${fmtINR(s.base.totalInterest)}</div>
+        <div class="s">Loan closes in ~${s.base.years.toFixed(1)} years (indicative)</div>
+      </div>
+      <div class="hint" style="margin-top:10px">
+        Next, we’ll test a small prepayment and see how many years you can save.
+      </div>
+    `;
+  };
+
+  microHint.textContent = "Next, we’ll test prepayment impact (even small monthly extras matter).";
+}
+
+function renderPrepayment(){
+  qTitle.textContent = "Let’s test a practical prepayment.";
+  qBody.textContent  = "Choose a monthly extra or an annual lump sum. Start small — consistency wins.";
+
+  qArea.innerHTML = `
+    <label>How do you prefer to prepay?</label>
+    <div class="chips" id="prepayModeChips">
+      <div class="chip ${state.prepayMode==='monthly'?'active':''}" data-val="monthly">Small monthly extra</div>
+      <div class="chip ${state.prepayMode==='annual'?'active':''}" data-val="annual">Annual lump sum</div>
+    </div>
+    <div id="prepayInputs"></div>
+  `;
+
+  function drawPrepayInputs(){
+    const wrap = document.getElementById('prepayInputs');
+
+    if (state.prepayMode === "monthly"){
+      wrap.innerHTML = `
+        <label>Extra per month (₹)</label>
+        <input type="range" id="prepayMonthlyRange" min="0" max="30000" step="500" value="${state.prepayMonthly}" />
+        <div class="hint"><b id="prepayMonthlyLabel">${fmtINR(state.prepayMonthly)}</b> per month</div>
+        <div class="hint">Tip: Even ₹1,000–₹3,000 monthly can make a noticeable difference over time.</div>
+      `;
+      const r = document.getElementById('prepayMonthlyRange');
+      const l = document.getElementById('prepayMonthlyLabel');
+      r.oninput=()=> l.textContent = fmtINR(Number(r.value));
+      r.onchange=()=>{ state.prepayMonthly = Number(r.value); state.prepayAnnual = 0; updateAll(); };
+    } else {
+      wrap.innerHTML = `
+        <label>Annual prepayment (₹)</label>
+        <div class="chips" id="annualChips">
+          ${[0,25000,50000,100000,200000,300000].map(v=>`
+            <div class="chip ${state.prepayAnnual===v?'active':''}" data-val="${v}">
+              ${v===0?'Not now':fmtINR(v)}
+            </div>
+          `).join('')}
+        </div>
+        <div class="hint">Applied once per year (indicative). Bank rules may vary.</div>
+      `;
+      document.querySelectorAll('#annualChips .chip').forEach(c=>{
+        c.onclick=()=>{
+          state.prepayAnnual = Number(c.dataset.val);
+          state.prepayMonthly = 0;
+          drawPrepayInputs();
+          updateAll();
+        };
+      });
+    }
+  }
+
+  document.querySelectorAll('#prepayModeChips .chip').forEach(c=>{
+    c.onclick=()=>{
+      state.prepayMode = c.dataset.val;
+      drawPrepayInputs();
+      updateAll();
+      renderStage();
+    };
+  });
+
+  drawPrepayInputs();
+  microHint.textContent = "Next, we’ll add SIP as a separate corpus that can potentially foreclose the loan earlier (indicative).";
+}
+
+function renderSIP(){
+  qTitle.textContent = "Now add SIP as your ‘closure corpus’ (optional).";
+  qBody.textContent  = "This shows how disciplined investing may help you close earlier (illustration, not guaranteed).";
+
+  const bands = getReturnBands(state.risk);
+
+  qArea.innerHTML = `
+    <label>Monthly SIP amount (₹)</label>
+    <input type="range" id="sipRange" min="0" max="50000" step="500" value="${state.sipMonthly}" />
+    <div class="hint"><b id="sipLabel">${fmtINR(state.sipMonthly)}</b> per month</div>
+
+    <label>Comfort with market ups & downs</label>
+    <div class="chips" id="riskChips">
+      ${["I prefer stability","Moderate","High ups & downs"].map(x=>`
+        <div class="chip ${state.risk===x?'active':''}" data-val="${x}">${x}</div>
+      `).join('')}
+    </div>
+
+    <div class="hint">Illustration return bands: ${bands.cons}% / ${bands.mod}% / ${bands.opt}%.</div>
+    <div class="hint"><b>Note:</b> Returns are not guaranteed. This is to help you visualise possibilities.</div>
+  `;
+
+  const r = document.getElementById('sipRange');
+  const l = document.getElementById('sipLabel');
+  r.oninput=()=> l.textContent = fmtINR(Number(r.value));
+  r.onchange=()=>{ state.sipMonthly = Number(r.value); updateAll(); };
+
+  document.querySelectorAll('#riskChips .chip').forEach(c=>{
+    c.onclick=()=>{ state.risk=c.dataset.val; renderStage(); updateAll(); };
+  });
+
+  microHint.textContent = "Finally, we’ll generate your report with comparison, charts, and next steps.";
+}
+
+function renderPlan(){
+  qTitle.textContent = "Ready to generate your report.";
+  qBody.textContent  = "We’ll summarise your best options with charts, key takeaways, and actions.";
+
+  qArea.innerHTML = `
+    <div class="chips">
+      <div class="chip" id="editLoan">Edit loan</div>
+      <div class="chip" id="editPrepay">Edit prepayment</div>
+      <div class="chip" id="editSip">Edit SIP</div>
+    </div>
+
+    <div class="hint" style="margin-top:10px">
+      Tap <b>View report</b> to open the full summary below with download/share and expert CTA.
+    </div>
+  `;
+
+  document.getElementById('editLoan').onclick=()=>{ stageIndex=0; renderStage(); };
+  document.getElementById('editPrepay').onclick=()=>{ stageIndex=2; renderStage(); };
+  document.getElementById('editSip').onclick=()=>{ stageIndex=3; renderStage(); };
+
+  microHint.textContent = "Tap “View report” to open the full summary.";
+}
+
+/* ==============================
+   UPDATE UI
+============================== */
+function updateAccuracyBadge(){
+  const base = state.emiAuto ? "Indicative" : "Better (EMI provided)";
+  const out = (state.outstanding && state.outstanding>0) ? " + Outstanding used" : "";
+  accuracyBadge.textContent = `Accuracy: ${base}${out}`;
+}
+
+function seriesFromYearly(yearly, yearsMax, key){
+  const map = new Map(yearly.map(p=>[Math.round(p.year), p[key]]));
+  const arr = [];
+  for (let i=0;i<=yearsMax;i++){
+    let v = map.has(i) ? map.get(i) : null;
+    if (v==null){
+      let last = null;
+      for (let j=i;j>=0;j--){ if (map.has(j)){ last=map.get(j); break; } }
+      v = last ?? 0;
+    }
+    arr.push(v);
+  }
+  return arr;
+}
+
+function updateKPIs(s){
+  const kpiCloseYear = document.getElementById('kpiCloseYear');
+  const kpiTenureLeft= document.getElementById('kpiTenureLeft');
+  const kpiInterest  = document.getElementById('kpiInterest');
+  const kpiDaily     = document.getElementById('kpiDaily');
+  const kpiBest      = document.getElementById('kpiBest');
+  const kpiBestSub   = document.getElementById('kpiBestSub');
+
+  if (!s || !s.base.ok){
+    kpiCloseYear.textContent="—";
+    kpiTenureLeft.textContent="Add basics to see baseline";
+    kpiInterest.textContent="—";
+    kpiDaily.textContent="—";
+    kpiBest.textContent="—";
+    kpiBestSub.textContent="Answer a few questions to see your best scenario.";
+    return;
+  }
+
+  const daily = s.base.totalInterest / (s.base.months * 30.4);
+  kpiCloseYear.textContent = `${s.base.years.toFixed(1)} yrs`;
+  kpiTenureLeft.textContent = "EMI only (from now)";
+  kpiInterest.textContent = fmtINR(s.base.totalInterest);
+  kpiDaily.textContent = `~${fmtINR(daily)} interest/day (indicative)`;
+
+  let best = s.prepay;
+  let label = "With prepayment";
+  if (s.sipPlan.ok && state.sipMonthly > 0 && s.sipPlan.years < best.years){
+    best = s.sipPlan;
+    label = "With SIP + prepayment";
+  }
+  const yearsSaved = Math.max(0, s.base.years - best.years);
+  kpiBest.textContent = `${yearsSaved.toFixed(1)} years saved`;
+  kpiBestSub.textContent = `${label}. Indicative interest saving: ${fmtINR(s.base.totalInterest - best.totalInterest)}.`;
+}
+
+function updateCharts(s){
+  if (!s || !s.base.ok){
+    balanceChart.data.labels=[];
+    balanceChart.data.datasets.forEach(ds=>ds.data=[]);
+    balanceChart.update();
+    sipChart.data.labels=[];
+    sipChart.data.datasets.forEach(ds=>ds.data=[]);
+    sipChart.update();
+    return;
+  }
+
+  const yearsMax = Math.ceil(Math.max(s.base.years, s.prepay.ok?s.prepay.years:0, s.sipPlan.ok?s.sipPlan.years:0));
+  const labels = Array.from({length: yearsMax+1}, (_,i)=> String(i));
+
+  const baseSeries = seriesFromYearly(s.base.yearly, yearsMax, "balance");
+  const preSeries  = s.prepay.ok ? seriesFromYearly(s.prepay.yearly, yearsMax, "balance") : baseSeries;
+
+  const sipLoanYearly = s.sipPlan.ok ? s.sipPlan.yearlyLoan : null;
+  const sipSeries = sipLoanYearly ? seriesFromYearly(sipLoanYearly, yearsMax, "balance") : preSeries;
+
+  balanceChart.data.labels = labels;
+  balanceChart.data.datasets[0].data = baseSeries;
+  balanceChart.data.datasets[1].data = preSeries;
+  balanceChart.data.datasets[2].data = sipSeries;
+  balanceChart.update();
+
+  let bestLoanSeries = preSeries;
+  if (s.sipPlan.ok && state.sipMonthly>0 && s.sipPlan.years < (s.prepay.ok?s.prepay.years:Infinity)){
+    bestLoanSeries = sipSeries;
+  }
+
+  const sipCorpusSeries = (s.sipPlan.ok && s.sipPlan.yearlySip)
+    ? seriesFromYearly(s.sipPlan.yearlySip, yearsMax, "corpus")
+    : Array.from({length: yearsMax+1}, ()=>0);
+
+  sipChart.data.labels = labels;
+  sipChart.data.datasets[0].data = bestLoanSeries;
+  sipChart.data.datasets[1].data = sipCorpusSeries;
+  sipChart.update();
+}
+
+function updateResults(s){
+  const comparisonWrap = document.getElementById('comparisonWrap');
+  const resultIntro = document.getElementById('resultIntro');
+
+  if (!s || !s.base.ok){
+    comparisonWrap.style.display="none";
+    resultIntro.style.display="block";
+    resultBadge.textContent="Waiting for inputs";
+    return;
+  }
+
+  if (stageIndex < 4){
+    comparisonWrap.style.display="none";
+    resultIntro.style.display="block";
+    resultBadge.textContent="Almost there";
+    return;
+  }
+
+  resultIntro.style.display="none";
+  comparisonWrap.style.display="block";
+  resultBadge.textContent="Plan ready";
+
+  const baseYears = s.base.years;
+  const preYears  = s.prepay.ok ? s.prepay.years : baseYears;
+  const sipYears  = (s.sipPlan.ok && state.sipMonthly>0) ? s.sipPlan.years : preYears;
+
+  const savePre = Math.max(0, baseYears - preYears);
+  const saveSip = Math.max(0, baseYears - sipYears);
+
+  document.getElementById('tBaseClose').textContent = `${baseYears.toFixed(1)} yrs`;
+  document.getElementById('tBaseInt').textContent  = fmtINR(s.base.totalInterest);
+  document.getElementById('tBaseSave').textContent = `—`;
+
+  document.getElementById('tPreClose').textContent  = `${preYears.toFixed(1)} yrs`;
+  document.getElementById('tPreInt').textContent    = fmtINR(s.prepay.totalInterest);
+  document.getElementById('tPreSave').textContent   = `${savePre.toFixed(1)} yrs`;
+
+  document.getElementById('tSipClose').textContent  = `${sipYears.toFixed(1)} yrs`;
+  document.getElementById('tSipInt').textContent    = fmtINR((s.sipPlan.ok && state.sipMonthly>0) ? s.sipPlan.totalInterest : s.prepay.totalInterest);
+  document.getElementById('tSipSave').textContent   = `${saveSip.toFixed(1)} yrs`;
+
+  const extraTxt = (state.prepayMode==="monthly" && state.prepayMonthly>0)
+    ? `a monthly extra payment of ${fmtINR(state.prepayMonthly)}`
+    : (state.prepayMode==="annual" && state.prepayAnnual>0)
+      ? `an annual prepayment of ${fmtINR(state.prepayAnnual)}`
+      : "no prepayment";
+
+  const interestSavedPre = s.base.totalInterest - s.prepay.totalInterest;
+  const interestSavedSip = s.base.totalInterest - ((s.sipPlan.ok && state.sipMonthly>0) ? s.sipPlan.totalInterest : s.prepay.totalInterest);
+
+  const daily = s.base.totalInterest / (s.base.months * 30.4);
+  const bands = s.bands;
+
+  const basisNote = (state.outstanding && state.outstanding>0)
+    ? `Plan basis: current outstanding used (${fmtINR(state.outstanding)}).`
+    : `Plan basis: outstanding estimated using loan basics.`;
+
+  document.getElementById('insightBox').innerHTML = `
+    <b>Your key takeaways:</b><br><br>
+    • ${basisNote}<br>
+    • Baseline interest is approximately <b>${fmtINR(s.base.totalInterest)}</b> (~<b>${fmtINR(daily)}</b> per day, indicative).<br>
+    • With ${extraTxt}, you may save around <b>${savePre.toFixed(1)} years</b> and reduce interest by about <b>${fmtINR(interestSavedPre)}</b> (indicative).<br>
+    • With SIP of <b>${fmtINR(state.sipMonthly)}</b> (illustration at ${bands.mod}%), the model checks when SIP corpus may become enough to foreclose remaining balance (indicative).<br>
+    • With SIP + prepayment, your interest saving becomes approximately <b>${fmtINR(interestSavedSip)}</b> (indicative).<br><br>
+    <b>Practical guidance:</b> Start with what feels comfortable. A plan you follow for 12 months beats an aggressive plan you stop in 2 months.
+  `;
+}
+
+function updateAll(){
+  updateAccuracyBadge();
+  const s = computeScenarios();
+  updateKPIs(s);
+  updateCharts(s);
+  updateResults(s);
+}
+
+/* ==============================
+   CTAs (Report)
+============================== */
+function buildShareText(s){
+  const baseYears = s.base.years;
+  const preYears  = s.prepay.years;
+  const sipYears  = (s.sipPlan.ok && state.sipMonthly>0) ? s.sipPlan.years : preYears;
+
+  const savePre = Math.max(0, baseYears - preYears);
+  const saveSip = Math.max(0, baseYears - sipYears);
+
+  return `My indicative loan closure plan:
+• EMI only: ~${baseYears.toFixed(1)} yrs
+• EMI + prepayment: ~${preYears.toFixed(1)} yrs (save ~${savePre.toFixed(1)} yrs)
+• EMI + SIP + prepayment: ~${sipYears.toFixed(1)} yrs (save ~${saveSip.toFixed(1)} yrs)
+(Indicative plan; actual depends on lender terms & market returns)`;
+}
+
+function wireCTAs(){
+  const talkBtn = document.getElementById('talkBtn');
+  const downloadBtn = document.getElementById('downloadBtn');
+  const shareBtn = document.getElementById('shareBtn');
+
+  if (talkBtn){
+    talkBtn.onclick=()=>{
+      alert("CTA placeholder: connect to Geojit callback form / WhatsApp / branch booking flow.");
+      // Example:
+      // window.location.href = "https://www.geojit.com/contact-us/";
+    };
+  }
+
+  if (downloadBtn){
+    downloadBtn.onclick=()=> window.print();
+  }
+
+  if (shareBtn){
+    shareBtn.onclick=async ()=>{
+      const s = computeScenarios();
+      const text = s ? buildShareText(s) : "Geojit Loan Closure Planner — indicative plan.";
+      try{
+        if (navigator.share){
+          await navigator.share({ title:"Loan Closure Plan (Indicative)", text, url: window.location.href });
+        }else{
+          await navigator.clipboard.writeText(text + "\n" + window.location.href);
+          alert("Share text copied. Paste it in WhatsApp or Email.");
+        }
+      }catch(e){}
+    };
+  }
+}
+
+/* ==============================
+   NAVIGATION
+============================== */
+nextBtn.onclick=()=>{
+  // Validate Step 1
+  if (stageIndex === 0){
+    const p = Number(document.getElementById('principal')?.value || 0);
+    const r = Number(document.getElementById('rate')?.value || 0);
+    const y = Number(document.getElementById('tenure')?.value || 0);
+
+    state.principal = p;
+    state.annualRate = r;
+    state.tenureYears = y;
+
+    const out = Number(document.getElementById('outstanding')?.value || 0);
+    state.outstanding = out > 0 ? out : null;
+
+    const yp = Number(document.getElementById('yearsPaid')?.value || 0);
+    state.yearsPaid = yp >= 0 ? yp : 0;
+
+    if (!inputsReady()){
+      microHint.textContent = "Please enter loan amount, interest rate, and tenure to continue.";
+      microHint.style.color = "var(--danger)";
+      return;
+    }
+
+    if (!state.emiAuto){
+      const emi = Number(document.getElementById('emi')?.value || 0);
+      if (emi <= 0){
+        microHint.textContent = "Please enter a valid EMI, or switch to Auto-calculate.";
+        microHint.style.color = "var(--danger)";
+        return;
+      }
+      state.emi = emi;
+    } else {
+      state.emi = null;
+    }
+  }
+
+  // Step 5: View report
+  if (stageIndex === 4){
+    updateAll();
+    document.getElementById('resultsCard').scrollIntoView({behavior:"smooth", block:"start"});
+    setTimeout(wireCTAs, 50);
+    return;
+  }
+
+  if (stageIndex < 4){
+    stageIndex++;
+    renderStage();
+    updateAll();
+  }
+};
+
+backBtn.onclick=()=>{
+  if (stageIndex > 0){
+    stageIndex--;
+    renderStage();
+    updateAll();
+  }
+};
+
+/* ==============================
+   INIT
+============================== */
+initCharts();
+renderStage();
+updateAll();
+</script>
+
+<!-- Google Translate -->
+<script>
+  function googleTranslateElementInit() {
+    new google.translate.TranslateElement(
+      {pageLanguage: 'en', includedLanguages: 'en,ml,hi,ta,kn,te', layout: google.translate.TranslateElement.InlineLayout.SIMPLE},
+      'google_translate_element'
+    );
+  }
+</script>
+<script src="//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+
+</body>
+</html>
